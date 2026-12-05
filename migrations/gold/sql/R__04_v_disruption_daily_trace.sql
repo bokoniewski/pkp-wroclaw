@@ -68,7 +68,7 @@ left join disruption_header dh on dh.id = dd.dihe_id
 left join schedule_details sd
        on sd.schedule_id = dd.schedule_id and sd.order_id = dd.order_id
       and sd.order_number = dd.sequence_number
-left join route_pair rp on rp.schedule_id = dd.schedule_id and rp.order_id = dd.order_id
+join route_pair rp on rp.schedule_id = dd.schedule_id and rp.order_id = dd.order_id
 left join d_route dr on dr.from_station_id = rp.from_station_id and dr.to_station_id = rp.to_station_id
 left join d_train_type ttm
        on ttm.category_code = sh.category_code and ttm.carrier_code = sh.carrier_code
