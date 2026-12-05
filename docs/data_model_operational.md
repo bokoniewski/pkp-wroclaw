@@ -96,10 +96,13 @@ Przy rozszerzeniu live na wszystkie stacje: przy błędzie klucza poller pobierz
 | Obszar | Tabele | Rola |
 |---|---|---|
 | Audyt przebiegów | `pipeline_run`, `pipeline_run_step` | jeden wiersz na przebieg DAG-a i na każdy task, ze statusem i treścią błędu |
-| Idempotentność ładowania | `stg_load_log` | jeden wiersz na plik z bucketu; `LOADED` blokuje ponowne załadowanie, `FAILED` uruchamia ponowienie |
+| Idempotentność ładowania | `stg_load_log` | jeden wiersz na plik z bucketu; `STAGED` → `LOADED` po zatwierdzeniu w Silver; `FAILED` ponawiany, `INVALID` pomijany na stałe |
+| Kontrola jakości | `dq_load_result`, `dq_load_issue` | wynik kontroli per feed i przebieg oraz rekordy z problemami |
+| Alerty pollera | `alert_incident` | jeden wiersz na incydent (`POLLER_DOWN`, `NO_NEW_DATA`) z czasem otwarcia, zamknięcia i wysłania maila |
+| Konfiguracja | `app_config` | parametry środowiska (serwer SMTP, adresy e-mail) wstawiane ręcznie, poza repozytorium |
 | Monitoring pollera | `poller_heartbeat` | jeden wiersz na cykl i feed: wynik, lag, czas cyklu |
 | Utrzymanie | `sql_exec_queue`, `sql_exec_queue_log` | kolejka poleceń DDL i historia ich wykonania |
 
 **Dlaczego osobny schemat:** dane techniczne mają inny cykl życia niż dane biznesowe. Osobny schemat oddziela uprawnienia i pozwala wyczyścić lub odtworzyć warstwę danych bez utraty historii przebiegów.
 
-Szczegóły działania audytu, bramki `stg_load_log` i kolejki: [pipeline_flow.md](pipeline_flow.md).
+Szczegóły działania audytu, bramki `stg_load_log`, kolejki, kontroli jakości i alertów: [pipeline_flow.md](pipeline_flow.md).

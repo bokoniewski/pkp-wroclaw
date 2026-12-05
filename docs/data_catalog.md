@@ -13,7 +13,9 @@ Schematy są kontami bez logowania (`NO AUTHENTICATION`). Kod aplikacyjny łącz
 
 Opisy kolumn pochodzą z komentarzy w migracjach Flyway (`migrations/<schemat>/sql/V*.sql`).
 
----
+
+<br>
+<br>
 
 ## 1. Schemat `stg`
 
@@ -41,7 +43,9 @@ Wszystkie 12 tabel ma identyczną strukturę:
 | `payload` | JSON | tak | surowy dokument JSON |
 | `loaded_at` | TIMESTAMP TZ | nie | kiedy wgrano do landing |
 
----
+
+<br>
+<br>
 
 ## 2. Schemat `silver`
 
@@ -68,6 +72,8 @@ Wszystkie 12 tabel ma identyczną strukturę:
 
 Tabele `*_tracking_log` są partycjonowane po `operating_date` (`RANGE`, `INTERVAL` 1 miesiąc), z kluczem głównym na indeksie `LOCAL`.
 
+---
+
 ### Widoki
 
 | Widok | Ziarno | Opis |
@@ -88,13 +94,17 @@ Widoki `v_rep_*` zwracają surowe dane i reguły biznesowe; formatowanie należy
 
 Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_stacja_wro` i `mv_rep_utrudnienia_wro`. Ich definicje nie są częścią migracji w repozytorium.
 
+---
+
 ### Pakiety i triggery
 
 | Obiekt | Opis |
 |---|---|
-| `pkg_silver_load` | ładowanie dzienne `stg` → `silver`; procedura główna `p_load_all` (jedna transakcja) i po jednej procedurze `p_load_<tabela>` na tabelę |
+| `pkg_silver_load` | ładowanie dzienne `stg` → `silver`; procedura główna `p_load_all` (jedna transakcja), po jednej procedurze `p_load_<tabela>` na tabelę oraz `p_mark_files_loaded(p_load_mode)` — zmienia status plików w `maintenance.stg_load_log` z `STAGED` na `LOADED` w tej samej transakcji co dane |
 | `pkg_silver_load_live` | ładowanie live: `p_load_operation_tracking`, `p_load_disruption_tracking`, procedura główna `p_load_all_live` |
 | `trg_def_*_audit` (7) | `AFTER UPDATE` na słownikach `def_*`; zapisują do `audit_tbl_def` jeden wiersz na każdą faktycznie zmienioną kolumnę |
+
+---
 
 ### Kolumny tabel
 
@@ -108,6 +118,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `is_active` | BOOLEAN | nie | czy wiersz jest aktualny |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `silver.def_station`
 
 | Kolumna | Typ | NULL | Opis |
@@ -119,6 +131,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `first_seen_at` | TIMESTAMP TZ | nie | pierwsze pojawienie się w danych |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `silver.def_carrier`
 
 | Kolumna | Typ | NULL | Opis |
@@ -129,6 +143,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `valid_to` | DATE | nie | z API (2999-12-31 = otwarty) |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `silver.def_train_status`
 
 | Kolumna | Typ | NULL | Opis |
@@ -137,6 +153,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `name` | VARCHAR2(200) | nie | nazwa |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `silver.def_stop_type`
 
 | Kolumna | Typ | NULL | Opis |
@@ -144,6 +162,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `id` | NUMBER | nie | z API (1, 2, ...) |
 | `description` | VARCHAR2(500) | nie | "tylko dla wsiadających" |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `silver.def_commercial_category`
 
@@ -155,6 +175,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `speed_category_code` | VARCHAR2(20) | tak | kod kategorii prędkości |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `silver.def_disruption_cause`
 
 | Kolumna | Typ | NULL | Opis |
@@ -162,6 +184,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `code` | VARCHAR2(20) | nie | utr_01 ... utr_75 (disruptionTypeCode) |
 | `description` | VARCHAR2(500) | nie | "Awaria sieci trakcyjnej" |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `silver.schedule_header`
 
@@ -181,6 +205,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `snapshot_ts` | TIMESTAMP TZ | nie | generatedAt (UTC) |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 | `is_active` | NUMBER(1) | nie | 1 = plan aktualny, 0 = plan zniknął z API; aktualizowane przy ładowaniu |
+
+<br>
 
 #### `silver.schedule_details`
 
@@ -206,6 +232,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `departure_train_no` | VARCHAR2(50) | tak | numer pociągu przy odjeździe |
 | `dstty_id` | NUMBER | tak | → silver.def_stop_type.id |
 
+<br>
+
 #### `silver.operation_header`
 
 | Kolumna | Typ | NULL | Opis |
@@ -218,6 +246,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `train_status` | VARCHAR2(10) | nie | S/N/P/C/F/X → def_train_status.code (bez FK) |
 | `snapshot_ts` | TIMESTAMP TZ | nie | generatedAt (UTC) |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `silver.operation_details`
 
@@ -235,6 +265,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `departure_delay_min` | NUMBER | tak | actual_departure − plan |
 | `dwell_time_sec` | NUMBER | tak | actual_departure − actual_arrival |
 
+<br>
+
 #### `silver.disruption_header`
 
 | Kolumna | Typ | NULL | Opis |
@@ -244,6 +276,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `message` | VARCHAR2(1000) | tak | może być null |
 | `snapshot_ts` | TIMESTAMP TZ | nie | generatedAt (UTC) |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `silver.disruption_details`
 
@@ -257,6 +291,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `dsta_id` | NUMBER | nie | → silver.def_station.id |
 | `dihe_id` | NUMBER | nie | → silver.disruption_header.id |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `silver.operation_tracking_log`
 
@@ -279,6 +315,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `snapshot_ts` | TIMESTAMP TZ | nie | generatedAt (event time) |
 | `ingested_at` | TIMESTAMP TZ | nie | kiedy zapisano (processing time) |
 
+<br>
+
 #### `silver.disruption_tracking_log`
 
 | Kolumna | Typ | NULL | Opis |
@@ -297,6 +335,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `snapshot_ts` | TIMESTAMP TZ | nie | generatedAt z API (UTC) |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `silver.audit_tbl_def`
 
 | Kolumna | Typ | NULL | Opis |
@@ -310,7 +350,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `changed_at` | TIMESTAMP TZ | nie | czas zmiany |
 | `changed_by` | VARCHAR2(128) | tak | użytkownik bazy |
 
----
+<br>
+<br>
 
 ## 3. Schemat `gold`
 
@@ -325,6 +366,8 @@ Pakiet `pkg_silver_load` odświeża też dwa widoki zmaterializowane, `mv_rep_st
 | `d_train_type` | kategoria × wersja przewoźnika | `id` | `MERGE`, SCD2 |
 | `d_train_status` | status kursu | `id` | `MERGE` |
 | `d_disruption_cause` | przyczyna utrudnienia | `id` | `MERGE` |
+
+---
 
 ### Fakty
 
@@ -343,6 +386,8 @@ Klucz główny każdego faktu to jego ziarno, na indeksie `LOCAL`. Oba schematy 
 
 Progi punktualności (UTK): na czas do 5 min, opóźniony od 6 min. `day_type`: `WD` = dni robocze, `WE` = weekend.
 
+---
+
 ### Widoki
 
 | Widok | Ziarno | Opis |
@@ -359,15 +404,19 @@ Progi punktualności (UTK): na czas do 5 min, opóźniony od 6 min. `day_type`: 
 | `v_rep_wro_utrudnienia_monthly` | miesiąc × dzień tygodnia × przyczyna | utrudnienia na Wrocławiu Głównym |
 | `v_run_daily_trace` | kurs | diagnostyka `f_train_run_daily`: kursy z policzonymi kluczami Gold |
 | `v_stop_daily_trace` | przystanek | diagnostyka `f_train_stop_daily` |
-| `v_disruption_daily_trace` | dotknięty przystanek | diagnostyka `f_train_disruption_daily` |
+| `v_disruption_daily_trace` | dotknięty przystanek | diagnostyka `f_train_disruption_daily`; tylko kursy z rozkładem (zakres stacji projektu) — utrudnienia z całej Polski bez rozkładu są pomijane |
 
 Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczone przy odczycie, żeby dało się je poprawnie agregować dalej. Widoki `*_trace` odwracają mapowanie z ładowania faktu: pokazują, które wiersze Silver złożyły się na daną komórkę faktu i które zostały odrzucone (`in_fact = 'N'`).
+
+---
 
 ### Pakiety
 
 | Obiekt | Opis |
 |---|---|
 | `pkg_gold_load` | `p_load_dimensions`, `p_load_facts_daily(p_days)`, `p_load_facts_monthly(p_days)` oraz po jednej procedurze na tabelę; `p_days` = szerokość przeliczanego okna (domyślnie 3) |
+
+---
 
 ### Kolumny tabel
 
@@ -388,6 +437,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `is_weekend` | CHAR(1) | nie | 'T'/'N' |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `gold.d_hour`
 
 | Kolumna | Typ | NULL | Opis |
@@ -396,6 +447,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `hour_label` | VARCHAR2(20) | nie | "17:00-17:59" |
 | `part_of_day` | VARCHAR2(30) | nie | noc / szczyt poranny / dzień / szczyt popołudniowy / wieczór |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `gold.d_station`
 
@@ -406,6 +459,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `city_name` | VARCHAR2(200) | tak | NULL gdy stacja bez powiązania z miastem (LEFT JOIN) |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `gold.d_route`
 
 | Kolumna | Typ | NULL | Opis |
@@ -414,6 +469,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `from_station_id` | NUMBER | nie | stacja początkowa (min order_number) -> d_station |
 | `to_station_id` | NUMBER | nie | stacja końcowa (max order_number)  -> d_station |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `gold.d_train_type`
 
@@ -429,6 +486,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `valid_to` | DATE | nie | 2999-12-31 = wersja bieżąca |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `gold.d_train_status`
 
 | Kolumna | Typ | NULL | Opis |
@@ -438,6 +497,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `status_name` | VARCHAR2(200) | nie | nazwa statusu |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `gold.d_disruption_cause`
 
 | Kolumna | Typ | NULL | Opis |
@@ -446,6 +507,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `cause_code` | VARCHAR2(20) | nie | utr_XX (= silver.def_disruption_cause.code) |
 | `cause_name` | VARCHAR2(400) | nie | "Ograniczenie prędkości pociągu" |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `gold.f_train_run_daily`
 
@@ -467,6 +530,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `max_actual_travel_min` | NUMBER | tak | najdluzszy rzeczywisty przejazd [min] |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `gold.f_train_stop_daily`
 
 | Kolumna | Typ | NULL | Opis |
@@ -484,6 +549,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `max_arrival_delay_min` | NUMBER | tak | max opóźnienie w kombinacji |
 | `cancelled_count` | NUMBER | nie | odwołane przystanki |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `gold.f_train_dep_daily`
 
@@ -503,6 +570,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `cancelled_count` | NUMBER | nie | odwolane przystanki |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `gold.f_train_disruption_daily`
 
 | Kolumna | Typ | NULL | Opis |
@@ -517,6 +586,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `runs_count` | NUMBER | nie | liczba kursów z utrudnieniem |
 | `runs_total_count` | NUMBER | nie | liczba wszystkich kursów w kombinacji |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `gold.f_train_run_monthly`
 
@@ -539,6 +610,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `max_actual_travel_min` | NUMBER | tak | MAX(daily) najdluzszy rzeczywisty przejazd [min] |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `gold.f_train_stop_monthly`
 
 | Kolumna | Typ | NULL | Opis |
@@ -557,6 +630,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `max_arrival_delay_min` | NUMBER | tak | max opoznienie w kombinacji |
 | `cancelled_count` | NUMBER | nie | odwolane przystanki |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+
+<br>
 
 #### `gold.f_train_dep_monthly`
 
@@ -577,6 +652,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `cancelled_count` | NUMBER | nie | odwołane przystanki |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
+<br>
+
 #### `gold.f_train_disruption_monthly`
 
 | Kolumna | Typ | NULL | Opis |
@@ -593,7 +670,10 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `runs_total_count` | NUMBER | nie | liczba wszystkich kursów w kombinacji |
 | `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
 
----
+
+<br>
+<br>
+
 
 ## 4. Schemat `maintenance`
 
@@ -607,6 +687,12 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `poller_heartbeat` | cykl pollera × feed | `run_ts`, `feed` | `live_poller` |
 | `sql_exec_queue` | polecenie DDL do wykonania | — | `pkg_maintenance` |
 | `sql_exec_queue_log` | wykonane polecenie DDL | `id` | `pkg_maintenance` |
+| `dq_load_result` | feed × przebieg `pkp_daily` | `id` | `prepare_report` (`pkg_dq`) |
+| `dq_load_issue` | rekord z problemem jakości | `id` | `prepare_report` (`pkg_dq`) |
+| `alert_incident` | incydent alertu pollera | `id` | `JOB_PKP_ALERT` (`pkg_alert`) |
+| `app_config` | parametr konfiguracji środowiska | `id` | ręcznie (raz na środowisko) |
+
+---
 
 ### Pakiety
 
@@ -614,6 +700,18 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 |---|---|
 | `pkg_tool` | funkcje narzędziowe: `f_now_warsaw` (bieżący czas w strefie Europe/Warsaw), `f_json_obj_to_kv` (obiekt JSON → tablica par klucz–wartość dla `JSON_TABLE`) |
 | `pkg_maintenance` | `p_gen_table_move_schema`, `p_gen_index_rebuild_schema`, `p_gen_compress_schema` generują polecenia do kolejki; `p_run_compress_queue` wykonuje kolejkę i loguje wynik; `p_clear_queue` czyści kolejkę |
+| `pkg_dq` | kontrola jakości ładowania STG → Silver: `p_run_all(p_pipeline_run_id)` uruchamia kontrole per feed (`p_check_dicts`, `p_check_schedules`, `p_check_operations`, `p_check_disruptions`) i zapisuje wynik do `dq_load_result` / `dq_load_issue` |
+| `pkg_alert` | alerty pollera: `p_run` wykrywa `POLLER_DOWN` i `NO_NEW_DATA` na podstawie `poller_heartbeat`, prowadzi `alert_incident` i wysyła e-mail (`UTL_SMTP`) |
+
+---
+
+### Joby
+
+| Job | Harmonogram | Wywołuje | Opis |
+|---|---|---|---|
+| `JOB_PKP_ALERT` | co 5 min | `pkg_alert.p_run` | wykrywanie awarii pollera i braku nowych danych |
+
+---
 
 ### Kolumny tabel
 
@@ -629,6 +727,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `status` | VARCHAR2(20) | nie | status |
 | `created_at` | TIMESTAMP TZ | nie | czas utworzenia wiersza |
 
+<br>
+
 #### `maintenance.pipeline_run_step`
 
 | Kolumna | Typ | NULL | Opis |
@@ -642,6 +742,8 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `error_details` | CLOB | tak | pełny stack trace / opis błędu |
 | `created_at` | TIMESTAMP TZ | nie | czas utworzenia wiersza |
 
+<br>
+
 #### `maintenance.stg_load_log`
 
 | Kolumna | Typ | NULL | Opis |
@@ -650,10 +752,12 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `feed` | VARCHAR2(30) | nie | schedules/operations/disruptions/dict:<name> |
 | `load_mode` | VARCHAR2(30) | nie | DAILY / LIVE |
 | `part_date` | DATE | nie | data partycji (z sciezki date=YYYYMMDD) |
-| `status` | VARCHAR2(10) | nie | LOADED / FAILED |
+| `status` | VARCHAR2(10) | nie | STAGED / LOADED / FAILED / INVALID |
 | `bytes` | NUMBER | tak | rozmiar pliku |
 | `err_msg` | VARCHAR2(4000) | tak | komunikat błędu |
-| `loaded_at` | TIMESTAMP TZ | nie | czas załadowania (Europe/Warsaw) |
+| `loaded_at` | TIMESTAMP TZ | nie | czas ostatniej zmiany statusu (UTC, `SYSTIMESTAMP`) |
+
+<br>
 
 #### `maintenance.poller_heartbeat`
 
@@ -669,11 +773,15 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `err_msg` | VARCHAR2(4000) | tak | tresc bledu dla ERR |
 | `created_at` | TIMESTAMP TZ | nie | kiedy realnie zapisano do DB (moze != run_ts gdy ze spoola) |
 
+<br>
+
 #### `maintenance.sql_exec_queue`
 
 | Kolumna | Typ | NULL | Opis |
 |---|---|---|---|
 | `sql_` | CLOB | nie | gotowy ALTER ... MOVE ... COMPRESS |
+
+<br>
 
 #### `maintenance.sql_exec_queue_log`
 
@@ -684,3 +792,67 @@ Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczo
 | `sql_` | CLOB | nie | SQL wykonany (kopiowalny do kolejki) |
 | `status` | VARCHAR2(10) | nie | DONE / FAILED |
 | `error_msg` | VARCHAR2(4000) | tak | SQLERRM gdy FAILED, NULL gdy DONE |
+
+<br>
+
+#### `maintenance.dq_load_result`
+
+| Kolumna | Typ | NULL | Opis |
+|---|---|---|---|
+| `id` | NUMBER (IDENTITY) | nie | klucz sztuczny |
+| `pipeline_run_id` | NUMBER | nie | → pipeline_run.id |
+| `load_date` | DATE | nie | dzień pobrania (partycja `date=`) |
+| `feed` | VARCHAR2(30) | nie | schedules / operations / disruptions / nazwa słownika |
+| `files_count` | NUMBER | nie | pliki obsłużone w przebiegu (0 = brak nowych) |
+| `read_count` | NUMBER | nie | rekordy odczytane ze STG |
+| `loaded_count` | NUMBER | nie | nowe w Silver |
+| `skipped_count` | NUMBER | nie | już istniejące w Silver (insert-only-new) |
+| `filtered_count` | NUMBER | nie | pominięte regułą biznesową Silver |
+| `rejected_count` | NUMBER | nie | nie weszły do Silver (szczegóły w `dq_load_issue`) |
+| `warning_count` | NUMBER | nie | weszły z ostrzeżeniem; zawiera się w loaded + skipped |
+| `expected_count` | NUMBER | tak | norma wolumenu; NULL = brak historii |
+| `severity` | VARCHAR2(10) | nie | OK / WARN / FAIL |
+| `checked_at` | TIMESTAMP TZ | nie | czas kontroli (Europe/Warsaw) |
+
+Unikalność: `(pipeline_run_id, feed)`. Bilans: `read = loaded + skipped + filtered + rejected`.
+
+<br>
+
+#### `maintenance.dq_load_issue`
+
+| Kolumna | Typ | NULL | Opis |
+|---|---|---|---|
+| `id` | NUMBER (IDENTITY) | nie | klucz sztuczny |
+| `dqlr_id` | NUMBER | nie | → dq_load_result.id (`ON DELETE CASCADE`) |
+| `issue_type` | VARCHAR2(10) | nie | REJECTED (nie wszedł do Silver) / WARNING (wszedł, do sprawdzenia) |
+| `issues` | VARCHAR2(1000) | nie | lista `pole:problem` po przecinku, np. `operating_date:MISSING`, `record:NOT_IN_SILVER`, `carrier_code:UNKNOWN_DICT_REF` |
+| `payload_snippet` | CLOB | nie | kluczowe pola rekordu w JSON (identyfikatory kursu / utrudnienia, data) |
+
+<br>
+
+#### `maintenance.alert_incident`
+
+| Kolumna | Typ | NULL | Opis |
+|---|---|---|---|
+| `id` | NUMBER (IDENTITY) | nie | klucz sztuczny |
+| `alert_code` | VARCHAR2(30) | nie | POLLER_DOWN / NO_NEW_DATA |
+| `opened_at` | TIMESTAMP | nie | początek incydentu (Europe/Warsaw) |
+| `closed_at` | TIMESTAMP | tak | koniec incydentu; NULL = trwa |
+| `details` | VARCHAR2(500) | tak | opis, np. czas ostatniego heartbeatu |
+| `mail_open_at` | TIMESTAMP | tak | wysłanie maila o incydencie; NULL = do ponowienia |
+| `mail_close_at` | TIMESTAMP | tak | wysłanie maila o zamknięciu (tylko POLLER_DOWN) |
+
+Unikalny indeks funkcyjny: najwyżej jeden otwarty incydent (`closed_at IS NULL`) na `alert_code`.
+
+<br>
+
+#### `maintenance.app_config`
+
+| Kolumna | Typ | NULL | Opis |
+|---|---|---|---|
+| `id` | NUMBER (IDENTITY) | nie | klucz sztuczny |
+| `config_key` | VARCHAR2(50) | nie | nazwa parametru (unikalna) |
+| `config_value` | VARCHAR2(500) | nie | wartość |
+| `description` | VARCHAR2(200) | tak | opis |
+
+Wartości wstawiane ręcznie, raz na środowisko — nie są w repozytorium. Wymagane klucze: `ALERT_SMTP_HOST`, `ALERT_SMTP_PORT`, `ALERT_SMTP_CRED`, `ALERT_MAIL_FROM`, `ALERT_MAIL_TO`.

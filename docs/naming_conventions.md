@@ -63,9 +63,13 @@ Kolumny techniczne obecne w większości tabel:
 
 **Dlaczego jednostka w nazwie:** `arrival_delay_min` nie wymaga sprawdzania, czy opóźnienie jest w minutach, czy w sekundach.
 
+**Kolumna klucza obcego:** `<skrót>_id`, jeśli tabela docelowa ma skrót (np. `dqlr_id` → `dq_load_result.id`, `dsta_id` → `def_station.id`). Gdy tabela docelowa nie ma skrótu, pełna nazwa tabeli: `<tabela>_id` (np. `pipeline_run_id` → `pipeline_run.id`).
+
 ### Skróty tabel
 
-Klucze obce i nazwy constraintów w Silver używają czteroliterowego skrótu tabeli: dwie pierwsze litery każdego z dwóch członów nazwy. Dla słowników pierwszym znakiem jest `d` (od `def_`).
+Klucze obce i nazwy constraintów używają czteroliterowego skrótu tabeli: dwie pierwsze litery każdego z dwóch członów nazwy. Dla słowników Silver pierwszym znakiem jest `d` (od `def_`). Skróty mają tabele Silver oraz tabele `maintenance`, do których prowadzą klucze obce albo które mają własne constrainty nazwane skrótem.
+
+Schemat `silver`:
 
 | Tabela | Skrót |
 |---|---|
@@ -82,6 +86,17 @@ Klucze obce i nazwy constraintów w Silver używają czteroliterowego skrótu ta
 | `operation_details` | `opde` |
 | `disruption_header` | `dihe` |
 | `disruption_details` | `dide` |
+
+<br>
+
+Schemat `maintenance`:
+
+| Tabela | Skrót |
+|---|---|
+| `dq_load_result` | `dqlr` |
+| `dq_load_issue` | `dqli` |
+| `alert_incident` | `alin` |
+| `app_config` | `apco` |
 
 **Dlaczego skróty:** nazwa constraintu z pełnymi nazwami tabel i kolumn przekraczałaby czytelną długość. Skrót jest stały dla tabeli, więc `fk_opde_ophe_id` czyta się jednoznacznie: klucz obcy z `operation_details` do `operation_header`.
 
