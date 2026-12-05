@@ -31,11 +31,19 @@ try:
 except ImportError:
     from tasks.report_excel import ENV, REPORTS_DIR
 
+try:
+    from report_errors import run_summary
+except ImportError:
+    from tasks.report_errors import run_summary
+
 
 ATTACHMENT_PATTERNS = [
     "summary_*.pdf",
     "report_steps_*.xlsx",
     "report_schema_sizes_*.xlsx",
+    "report_dq_*.xlsx",
+    "report_gold_rejects_*.xlsx",
+    "errors_*.txt",
 ]
 
 
@@ -76,11 +84,20 @@ def send_report(**context):
     if not report_email:
         raise Exception("[send_report] Brak REPORT_EMAIL!")
 
-    subject = f"Raport utrzymaniowy PKP [{ENV}] - {run_date}"
+    ti = context.get("ti")
+    run_id = ti.xcom_pull(task_ids="set_run_date", key="pipeline_run_id") if ti else None
+    status, err_steps, dq_fail = run_summary(run_id)
+    tags = f"[{status}]" + (f" [DQ FAIL: {dq_fail}]" if dq_fail else "")
+    subject = f"{tags} Raport utrzymaniowy PKP [{ENV}] - {run_date}"
     body_text = (
         "=" * 55 + "\n"
         "  Raport utrzymaniowy wygenerowany automatycznie (Airflow)\n"
         f"  Srodowisko: {ENV} | Data: {run_date}\n"
+        f"  Status runu: {status}\n"
+        f"  Taski z bledem: {err_steps}"
+        + ("  -> szczegoly w errors_*.txt" if err_steps else "") + "\n"
+        f"  Feedy DQ z FAIL: {dq_fail}"
+        + ("  -> szczegoly w report_dq_*.xlsx" if dq_fail else "") + "\n"
         + "=" * 55
     )
 

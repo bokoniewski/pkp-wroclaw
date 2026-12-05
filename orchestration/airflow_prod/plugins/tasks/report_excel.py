@@ -235,6 +235,104 @@ def generate_schema_sizes_excel(run_date: str, conn, schemas=None) -> str:
     print(f"[report_excel] Zapisano: {file_path} (total {round(grand_total, 2)} MB)")
     return file_path
 
+# -- 3) Excel: kontrola jakosci danych (DQ) ------------------------------------
+def _write_sheet(ws, cols, rows, empty_msg):
+    """Tabela z naglowkiem; gdy brak wierszy - jedna linia z komunikatem."""
+    if not rows:
+        ws.cell(row=1, column=1, value=empty_msg)
+        return
+    _style_header(ws, cols)
+    for r_idx, row in enumerate(rows, 2):
+        for c_idx, value in enumerate(row, 1):
+            ws.cell(row=r_idx, column=c_idx, value=_strip_timezone(value))
+    ws.freeze_panes = "A2"
+    _auto_width(ws)
+
+
+def generate_dq_excel(run_date: str, pipeline_run_id: int, conn) -> str:
+    """
+    report_dq_{date}.xlsx:
+      - dq_load_result : wynik kontroli per feed dla tego runu
+      - dq_load_issue  : rekordy z problemami (tylko gdy sa)
+    """
+    cols, rows = _safe_fetch(
+        conn,
+        """
+        SELECT feed, files_count, read_count, loaded_count, skipped_count,
+               filtered_count, rejected_count, warning_count, expected_count,
+               severity, CAST(checked_at AS TIMESTAMP) AS checked_at
+        FROM   maintenance.dq_load_result
+        WHERE  pipeline_run_id = :run_id
+        ORDER  BY id
+        """,
+        {"run_id": pipeline_run_id},
+    )
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "dq_load_result"
+    _write_sheet(ws, cols, rows, "Brak wynikow DQ dla tego runu")
+
+    icols, irows = _safe_fetch(
+        conn,
+        """
+        SELECT r.feed, i.issue_type, i.issues,
+               DBMS_LOB.SUBSTR(i.payload_snippet, 4000, 1) AS payload_snippet
+        FROM   maintenance.dq_load_issue  i
+        JOIN   maintenance.dq_load_result r ON r.id = i.dqlr_id
+        WHERE  r.pipeline_run_id = :run_id
+        ORDER  BY r.feed, i.issue_type, i.id
+        """,
+        {"run_id": pipeline_run_id},
+    )
+    if irows:                                   # zakladka tylko gdy sa problemy
+        _write_sheet(wb.create_sheet("dq_load_issue"), icols, irows, "")
+
+    file_path = os.path.join(REPORTS_DIR, f"report_dq_{run_date}.xlsx")
+    wb.save(file_path)
+    print(f"[report_excel] Zapisano: {file_path} ({len(rows)} feedow, {len(irows)} problemow)")
+    return file_path
+
+
+# -- 4) Excel: dane pominiete przy ladowaniu GOLD ------------------------------
+def generate_gold_rejects_excel(run_date: str, pipeline_run_id: int, days: int, conn) -> str:
+    """
+    report_gold_rejects_{date}.xlsx - zakladka per widok trace, tylko in_fact='N'.
+    Okno = to samo co gold_load: [run_date - days, run_date - 1].
+    """
+    views = [
+        ("runs",        "v_run_daily_trace"),
+        ("stops",       "v_stop_daily_trace"),
+        ("disruptions", "v_disruption_daily_trace"),
+    ]
+
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)                        # zakladki tworzymy sami
+    total = 0
+
+    for sheet_name, view in views:
+        cols, rows = _safe_fetch(
+            conn,
+            f"""
+            SELECT *
+            FROM   gold.{view} v
+            WHERE  v.in_fact = 'N'
+              AND  v.operating_date BETWEEN
+                       (SELECT TRUNC(r.run_date) - :days FROM maintenance.pipeline_run r WHERE r.id = :run_id)
+                   AND (SELECT TRUNC(r.run_date) - 1     FROM maintenance.pipeline_run r WHERE r.id = :run_id)
+            ORDER  BY v.operating_date
+            """,
+            {"run_id": pipeline_run_id, "days": days},
+        )
+        _write_sheet(wb.create_sheet(sheet_name), cols, rows, "Brak odrzuconych")
+        total += len(rows)
+
+    file_path = os.path.join(REPORTS_DIR, f"report_gold_rejects_{run_date}.xlsx")
+    wb.save(file_path)
+    print(f"[report_excel] Zapisano: {file_path} ({total} odrzuconych)")
+    return file_path
+
+
 
 # -- Test reczny --------------------------------------------------------------
 if __name__ == "__main__":
