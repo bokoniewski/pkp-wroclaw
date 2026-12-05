@@ -135,6 +135,8 @@ def finalize_pipeline_error(**context):
 def on_task_start(context):
     """
     pre_execute — zaklada rekord kroku (PENDING) tuz przed wykonaniem tasku.
+    Przy retry: rekord PENDING juz jest -> odswiezamy tylko start_time
+    (bez drugiego wiersza; inaczej on_task_success zamknalby oba jako SUCCESS).
     Krok samego SET_RUN_DATE_TASK nie zostanie zapisany: pipeline_run_id
     nie istnieje jeszcze w XCom w momencie jego pre_execute (to swiadome).
     """
@@ -142,21 +144,33 @@ def on_task_start(context):
     if not pipeline_run_id:
         return
 
-    step_name = context["task"].task_id
+    step_name  = context["task"].task_id
+    try_number = getattr(context.get("ti"), "try_number", 1)
 
     conn = _db.get_connection()
     try:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO maintenance.pipeline_run_step
-                    (pipeline_run_id, step_name, status)
-                VALUES (:run_id, :step_name, 'PENDING')
+                UPDATE maintenance.pipeline_run_step
+                SET    start_time = SYSTIMESTAMP
+                WHERE  pipeline_run_id = :run_id
+                  AND  step_name       = :step_name
+                  AND  status          = 'PENDING'
                 """,
                 {"run_id": pipeline_run_id, "step_name": step_name},
             )
+            if cur.rowcount == 0:                    # pierwsza proba -> nowy wiersz
+                cur.execute(
+                    """
+                    INSERT INTO maintenance.pipeline_run_step
+                        (pipeline_run_id, step_name, status)
+                    VALUES (:run_id, :step_name, 'PENDING')
+                    """,
+                    {"run_id": pipeline_run_id, "step_name": step_name},
+                )
             conn.commit()
-        print(f"[audit] Krok '{step_name}' → PENDING")
+        print(f"[audit] Krok '{step_name}' → PENDING (proba {try_number})")
     finally:
         conn.close()
 
