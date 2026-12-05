@@ -238,13 +238,18 @@ create or replace PACKAGE BODY maintenance.pkg_maintenance AS
         v_skip     PLS_INTEGER := 0;
     BEGIN
         FOR ix IN (
-            SELECT index_name
-              FROM dba_indexes
-             WHERE owner = v_sch
-               AND index_type IN ('NORMAL','NORMAL/REV')
-               AND partitioned = 'NO'                    -- tylko niepartycjonowane
-               AND status = 'VALID'
-               AND temporary = 'N'
+            SELECT i.index_name,
+                   CASE WHEN i.uniqueness = 'UNIQUE'
+                         AND (SELECT COUNT(*) FROM dba_ind_columns c
+                               WHERE c.index_owner = i.owner
+                                 AND c.index_name  = i.index_name) = 1
+                        THEN 'Y' ELSE 'N' END AS single_uq
+              FROM dba_indexes i
+             WHERE i.owner = v_sch
+               AND i.index_type IN ('NORMAL','NORMAL/REV')
+               AND i.partitioned = 'NO'                    -- tylko niepartycjonowane
+               AND i.status = 'VALID'
+               AND i.temporary = 'N'
         ) LOOP
             BEGIN
                 EXECUTE IMMEDIATE
@@ -258,7 +263,17 @@ create or replace PACKAGE BODY maintenance.pkg_maintenance AS
                                  ELSE ROUND(100*v_del/v_lf,1) END;
 
                 -- kwalifikacja: save LUB delete powyzej progu
-                IF v_pctsave >= p_min_pct OR v_delpct >= p_min_del THEN
+                -- jednokolumnowy UNIQUE: kompresja niedozwolona (ORA-25193) -> zwykly REBUILD,
+                -- i tylko gdy powodem sa usuniete wpisy (kompresja i tak nic by nie dala)
+                IF ix.single_uq = 'Y' THEN
+                    IF v_delpct >= p_min_del THEN
+                        v_cmd := 'ALTER INDEX "'||v_sch||'"."'||ix.index_name||'" REBUILD';
+                        INSERT INTO maintenance.sql_exec_queue(sql_) VALUES (v_cmd);
+                        v_cnt := v_cnt + 1;
+                    ELSE
+                        v_skip := v_skip + 1;
+                    END IF;
+                ELSIF v_pctsave >= p_min_pct OR v_delpct >= p_min_del THEN
                     v_cmd := 'ALTER INDEX "'||v_sch||'"."'||ix.index_name||'" '
                            ||'REBUILD COMPRESS ADVANCED LOW';
                     INSERT INTO maintenance.sql_exec_queue(sql_) VALUES (v_cmd);
