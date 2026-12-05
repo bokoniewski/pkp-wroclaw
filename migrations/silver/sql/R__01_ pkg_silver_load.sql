@@ -23,6 +23,7 @@ grant select on stg.LAND_TRAIN_STATUSES to silver;
 grant select on stg.LAND_STOP_TYPES to silver;
 grant select on stg.LAND_COMMERCIAL_CATEGORIES to silver;
 grant select on stg.LAND_DISRUPTION_TYPES to silver;
+GRANT SELECT, UPDATE ON maintenance.stg_load_log TO silver;
 
 grant select on gold.d_route      to silver with grant option;
 grant select on gold.d_train_type to silver with grant option;
@@ -43,6 +44,7 @@ CREATE OR REPLACE SYNONYM silver.land_train_statuses       FOR stg.land_train_st
 CREATE OR REPLACE SYNONYM silver.land_stop_types           FOR stg.land_stop_types;
 CREATE OR REPLACE SYNONYM silver.land_commercial_categories FOR stg.land_commercial_categories;
 CREATE OR REPLACE SYNONYM silver.land_disruption_types     FOR stg.land_disruption_types;
+CREATE OR REPLACE SYNONYM silver.stg_load_log FOR maintenance.stg_load_log;
 
 
 
@@ -63,6 +65,8 @@ CREATE OR REPLACE PACKAGE silver.pkg_silver_load AUTHID DEFINER AS
     PROCEDURE p_load_operation_details;
     PROCEDURE p_load_disruption_header;
     PROCEDURE p_load_disruption_details;
+
+    PROCEDURE p_mark_files_loaded(p_load_mode IN VARCHAR2);
 	
 	-- MV (widoki zmaterializowane)
     PROCEDURE p_refresh_rep_mv;
@@ -619,6 +623,21 @@ create or replace PACKAGE BODY silver.pkg_silver_load AS
     END p_refresh_rep_mv;
 
 
+    /**********************************************************************************************************/
+    /***** p_mark_files_loaded  *****/
+    /**********************************************************************************************************/
+    -- Zmiana statusu ładowanych plików po wgraniu z stg do silver
+    PROCEDURE p_mark_files_loaded(p_load_mode IN VARCHAR2) IS
+    BEGIN
+        UPDATE stg_load_log
+        SET    status    = 'LOADED',
+               loaded_at = SYSTIMESTAMP
+        WHERE  status    = 'STAGED'
+          AND  load_mode = p_load_mode;
+        p_log_rows(SQL%ROWCOUNT);
+    END p_mark_files_loaded;
+
+
 
 
 
@@ -645,6 +664,8 @@ create or replace PACKAGE BODY silver.pkg_silver_load AS
         p_load_operation_details;
         p_load_disruption_header;
         p_load_disruption_details;
+
+        p_mark_files_loaded('DAILY');
 		
 		-- MV Refresh
         p_refresh_rep_mv;

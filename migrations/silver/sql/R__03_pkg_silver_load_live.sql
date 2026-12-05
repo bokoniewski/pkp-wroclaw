@@ -14,8 +14,10 @@
 grant select on stg.LAND_OPERATIONS_LIVE  to silver;
 grant select on stg.LAND_DISRUPTIONS_LIVE to silver;
 
+
 CREATE OR REPLACE SYNONYM silver.land_operations_live  FOR stg.land_operations_live;
 CREATE OR REPLACE SYNONYM silver.land_disruptions_live FOR stg.land_disruptions_live;
+
 
 
 CREATE OR REPLACE PACKAGE silver.pkg_silver_load_live AUTHID DEFINER AS
