@@ -133,7 +133,22 @@ i ponowić `migrate`.
 
 ---
 
-## 7. `repair` — naprawa tabeli historii
+## 7. Kroki ręczne po migracji (nowe środowisko)
+
+Flyway nie tworzy obiektów zawierających dane środowiska ani sekrety. Po pierwszym
+`migrate` na nowej instancji:
+
+| Krok | Co | Gdzie opisane |
+|---|---|---|
+| 1 | credential `SMTP_CRED` w schemacie `MAINTENANCE` | [05 RUNBOOK_alerty_email.md](05_RUNBOOK_alerty_email.md), sekcja 6 |
+| 2 | wpisy konfiguracji alertów w `maintenance.app_config` | [05 RUNBOOK_alerty_email.md](05_RUNBOOK_alerty_email.md), sekcja 7 |
+
+Bez tych kroków pipeline działa, ale alerty pollera nie są wysyłane (`MAIL ERR` w logu
+joba `JOB_PKP_ALERT`).
+
+---
+
+## 8. `repair` — naprawa tabeli historii
 
 Polecenie `repair` nie wykonuje kodu SQL ani nie modyfikuje obiektów bazy. Operuje
 wyłącznie na tabelach `flyway_schema_history_*`:
@@ -157,7 +172,7 @@ zmiana struktury realizowana jest przez nowy plik `V`.
 
 ---
 
-## 8. Reset instancji (wdrożenie od podstaw)
+## 9. Reset instancji (wdrożenie od podstaw)
 
 Procedura czyszczenia instancji w celu ponownego wdrożenia od zera (instancja bez danych):
 
@@ -191,20 +206,20 @@ Po zresetowaniu należy wykonać pełny przebieg według sekcji 4.
 
 ---
 
-## 9. Napotkane problemy i rozwiązania
+## 10. Napotkane problemy i rozwiązania
 
 | Objaw | Przyczyna | Rozwiązanie |
 |---|---|---|
 | `ERROR: Invalid flag: .conf` | PowerShell dzieli argument na kropce/dwukropku | Ująć `-configFiles=` i `-locations=` w cudzysłowy, wywoływać przez `cmd /c` |
 | `Found non-empty schema(s) "ADMIN" but no schema history table` | Schemat ADMIN nigdy nie jest pusty | `-baselineOnMigrate=true -baselineVersion=0` |
 | `Migration checksum mismatch for version 1` | Modyfikacja zastosowanego pliku `V` | `repair`, następnie `migrate` |
-| `ORA-01940: cannot drop a user that is currently connected` | Otwarta sesja użytkownika (często własne połączenie na DEV_APP) | Zakończyć sesje z `v$session` (sekcja 8), zamknąć dodatkowe połączenie |
+| `ORA-01940: cannot drop a user that is currently connected` | Otwarta sesja użytkownika (często własne połączenie na DEV_APP) | Zakończyć sesje z `v$session` (sekcja 9), zamknąć dodatkowe połączenie |
 | `X SQL migrations detected but not run — did not follow the filename convention` | Niepoprawne nazwy plików repeatable (`R1__`, spacja) | Zmienić na `R__NN_opis.sql` (sekcja 3) |
 | Wgrane tabele, brak pakietów/widoków | Migracje `R__` pominięte z powodu błędnej nazwy | Jak wyżej |
 
 ---
 
-## 10. Zasady utrzymania (po wdrożeniu)
+## 11. Zasady utrzymania (po wdrożeniu)
 
 - Zmiana struktury — nowy plik `V`; modyfikacja zastosowanego pliku jest niedozwolona
   (powoduje niezgodność sumy kontrolnej i konieczność `repair`).

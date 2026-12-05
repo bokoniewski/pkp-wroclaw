@@ -125,7 +125,9 @@ Lokalizacja: Konsola → **Identity & Security → Policies** → kompartment
    lifecycle.
 4. Konfiguracja zmiennych środowiskowych bucketów oraz profilu OCI.
 5. Migracja schematu Flyway (`02 RUNBOOK_migracja_flyway.md`).
-6. Wdrożenie warstwy kontenerów (`03 RUNBOOK_docker_deployment.md`).
+6. Konfiguracja alertów e-mail: Email Delivery, DNS, credential i konfiguracja w bazie
+   (`05 RUNBOOK_alerty_email.md`).
+7. Wdrożenie warstwy kontenerów (`04 RUNBOOK_docker_deployment.md`).
 
 **Elementy do uzupełnienia przed wdrożeniem:** hasło ADMIN (`<haslo>`), ścieżki walletu,
 region w regule IAM.
