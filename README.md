@@ -53,7 +53,7 @@ Główne założenia:
 | Staging | `stg.*` | landing JSON w bazie |
 | Silver | `silver.*` | model relacyjny: słowniki, rozkłady, wykonanie kursów, utrudnienia, tracking live |
 | Gold | `gold.*` | Star Schema, agregaty dzień / miesiąc |
-| Maintenance | `maintenance.*` | audyt przebiegów, monitoring pollera, reorganizacja tabel i indeksów |
+| Maintenance | `maintenance.*` | audyt przebiegów, kontrola jakości danych, monitoring i alerty pollera, reorganizacja tabel i indeksów |
 
 ---
 
@@ -63,7 +63,7 @@ Główne założenia:
 
 **Live** (`live_poller`) — osobny, stale działający kontener, a nie DAG: cykl co ok. 3 minuty to praca dla serwisu, nie dla schedulera. Poller zapisuje swój stan dopiero po udanym uploadzie delty, więc nieudany cykl nie gubi danych — następny wylicza tę samą deltę ponownie.
 
-**Audyt i monitoring** — każdy task DAG-a i każdy cykl pollera zostawia wiersz w schemacie `maintenance`. Z tych tabel powstaje codzienny raport utrzymaniowy (Excel + PDF).
+**Audyt i monitoring** — każdy task DAG-a i każdy cykl pollera zostawia wiersz w schemacie `maintenance`. Po załadowaniu danych kontrola jakości porównuje pliki wejściowe z warstwą Silver. Z tych tabel powstaje codzienny raport utrzymaniowy (Excel + PDF), a job w bazie wysyła e-mail, gdy poller przestaje działać — niezależnie od serwera domowego.
 
 **Wdrożenia** — dwa osobne przepływy w GitHub Actions:
 
@@ -103,4 +103,4 @@ PKP/
 | [docs/data_model_gold.md](docs/data_model_gold.md) | Star Schema warstwy Gold — wymiary, fakty, partycjonowanie |
 | [docs/naming_conventions.md](docs/naming_conventions.md) | Konwencje nazewnicze obiektów, migracji i plików |
 | [docs/plsql_conventions.md](docs/plsql_conventions.md) | Konwencje pakietów PL/SQL i wzorce ładowania |
-| [docs/runbooks/](docs/runbooks/) | Runbooki wdrożeniowe: infrastruktura OCI, migracje Flyway, CI/CD, Docker |
+| [docs/runbooks/](docs/runbooks/) | Runbooki wdrożeniowe: infrastruktura OCI, migracje Flyway, CI/CD, Docker, alerty e-mail |
