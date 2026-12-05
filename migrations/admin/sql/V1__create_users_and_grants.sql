@@ -101,6 +101,7 @@ GRANT SELECT ON SYS.DBA_PART_KEY_COLUMNS TO dev_app;
 GRANT SELECT ON SYS.DBA_TAB_PARTITIONS TO dev_app;
 GRANT SELECT ON SYS.DBA_SEGMENTS       TO dev_app;
 GRANT SELECT ON SYS.DBA_INDEXES       TO dev_app;
+GRANT SELECT ON SYS.DBA_IND_COLUMNS   TO dev_app;
 
 GRANT ANALYZE ANY TO maintenance;
 GRANT SELECT ON SYS.DBA_TABLES         TO maintenance;
@@ -109,6 +110,26 @@ GRANT SELECT ON SYS.DBA_PART_KEY_COLUMNS TO maintenance;
 GRANT SELECT ON SYS.DBA_TAB_PARTITIONS TO maintenance;
 GRANT SELECT ON SYS.DBA_SEGMENTS       TO maintenance;
 GRANT SELECT ON SYS.DBA_INDEXES       TO maintenance;
+GRANT SELECT ON SYS.DBA_IND_COLUMNS   TO maintenance;
+
+
+--ACL
+-- UWAGA: wymagany credential SMTP_CRED dla maintenance.pkg_alert (wysylka alertow).
+GRANT EXECUTE ON UTL_SMTP   TO maintenance;
+GRANT EXECUTE ON DBMS_CLOUD TO maintenance;
+GRANT CREATE JOB            TO maintenance;   -- DBMS_SCHEDULER job JOB_PKP_ALERT
+
+BEGIN
+    DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE(
+        host       => 'smtp.email.eu-paris-1.oci.oraclecloud.com',
+        lower_port => 587,
+        upper_port => 587,
+        ace        => xs$ace_type(
+                          privilege_list => xs$name_list('SMTP'),
+                          principal_name => 'MAINTENANCE',
+                          principal_type => xs_acl.ptype_db));
+END;
+/
 
 
 
