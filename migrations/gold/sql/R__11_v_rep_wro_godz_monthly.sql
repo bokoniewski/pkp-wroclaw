@@ -40,6 +40,7 @@ select z.month,
        sum(z.sum_op) as sum_op
   from z
   join gold.d_hour h on h.id = z.hour_id
+  where month > 202609
  group by z.month, z.kierunek, z.hour_id, h.hour_label;
 
 grant select on gold.v_rep_wro_godz_monthly to DEV_APP;

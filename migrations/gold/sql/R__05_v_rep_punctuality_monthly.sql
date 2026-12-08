@@ -72,6 +72,8 @@ from   agg a
 join   d_route      dr on dr.id = a.route_id
 join   d_station    fs on fs.id = dr.from_station_id
 join   d_station    ts on ts.id = dr.to_station_id
-join   d_train_type tt on tt.id = a.train_type_id;
+join   d_train_type tt on tt.id = a.train_type_id
+where month > 202609
+;
 
 grant select on gold.v_rep_punctuality_monthly to DEV_APP;
