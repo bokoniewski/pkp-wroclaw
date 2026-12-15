@@ -4,7 +4,7 @@ Schematy `stg`, `silver` i `maintenance`. Kolumny wszystkich tabel: [data_catalo
 
 ![ERD warstw operacyjnych](images/data_model_operational.jpg)
 
-Linia ciągła na diagramie oznacza klucz obcy założony w bazie, linia przerywana i symbol ↪ oznaczają relację logiczną bez constraintu.
+Linia ciągła na diagramie oznacza klucz obcy założony w bazie, linia przerywana i symbol `↪` oznaczają relację logiczną bez constraintu.
 
 ---
 
