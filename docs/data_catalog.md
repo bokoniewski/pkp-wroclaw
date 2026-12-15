@@ -6,8 +6,8 @@ Katalog obiektów bazodanowych w podziale na schematy. Dla każdego schematu: li
 |---|---|---|---|---|
 | `stg` | landing surowych JSON z bucketu | 12 | — | — |
 | `silver` | model relacyjny, dane operacyjne i tracking live | 16 | 11 | 2 |
-| `gold` | Star Schema pod analizy | 15 | 13 | 1 |
-| `maintenance` | audyt, monitoring, utrzymanie | 6 | — | 2 |
+| `gold` | Star Schema pod analizy | 15 | 19 | 1 |
+| `maintenance` | audyt, monitoring, kontrola jakości, alerty, utrzymanie | 10 | — | 4 |
 
 Schematy są kontami bez logowania (`NO AUTHENTICATION`). Kod aplikacyjny łączy się jako `dev_app` i odwołuje się do obiektów przez synonimy. Warstwa Bronze nie ma schematu w bazie — to pliki w OCI Object Storage.
 
@@ -405,8 +405,16 @@ Progi punktualności (UTK): na czas do 5 min, opóźniony od 6 min. `day_type`: 
 | `v_run_daily_trace` | kurs | diagnostyka `f_train_run_daily`: kursy z policzonymi kluczami Gold |
 | `v_stop_daily_trace` | przystanek | diagnostyka `f_train_stop_daily` |
 | `v_disruption_daily_trace` | dotknięty przystanek | diagnostyka `f_train_disruption_daily`; tylko kursy z rozkładem (zakres stacji projektu) — utrudnienia z całej Polski bez rozkładu są pomijane |
+| `v_rep_wro_trend_punkt` | miesiąc × kierunek × pora dnia × przewoźnik | punktualność przyjazdów i odjazdów na Wrocławiu Głównym — trend 6 miesięcy |
+| `v_rep_wro_trend_punkt_dt` | miesiąc × dzień tygodnia × kierunek × pora dnia × przewoźnik | jw. wg dnia tygodnia |
+| `v_rep_wro_trend_kier` | miesiąc × kierunek × stacja × pora dnia × przewoźnik | skąd przyjeżdżają i dokąd odjeżdżają pociągi — trend 6 miesięcy |
+| `v_rep_wro_trend_utr` | miesiąc × typ dnia × pora dnia × przewoźnik × przyczyna | pociągi z utrudnieniem wg przyczyny — trend 6 miesięcy |
+| `v_rep_wro_trend_pociagi` | miesiąc × typ dnia × pora dnia × przewoźnik | liczba pociągów (każdy liczony raz), zrealizowane i odwołane |
+| `v_rep_wro_trend_utr_dt` | miesiąc × dzień tygodnia × pora dnia × przewoźnik | pociągi z utrudnieniem na tle wszystkich pociągów, wg dnia tygodnia |
 
 Widoki raportowe trzymają surowe liczniki i sumy; procenty i średnie są liczone przy odczycie, żeby dało się je poprawnie agregować dalej. Widoki `*_trace` odwracają mapowanie z ładowania faktu: pokazują, które wiersze Silver złożyły się na daną komórkę faktu i które zostały odrzucone (`in_fact = 'N'`).
+
+Widoki `v_rep_wro_trend_*` obejmują 6 pełnych miesięcy przed bieżącym (pierwszy, niepełny miesiąc danych jest pomijany) i grupują godziny w pory dnia według planowej godziny: NOC 0–5, RANO 6–9, DZIEŃ 10–14, POPOŁUDNIE 15–18, WIECZÓR 19–23.
 
 ---
 
